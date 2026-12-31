@@ -66,7 +66,7 @@ defmodule Melocoton.MixProject do
       {:phoenix_live_view, "~> 1.1"},
       {:lazy_html, ">= 0.0.0", only: :test},
       {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.2", runtime: Mix.env() == :dev},
+      {:tailwind, "~> 0.5.3", runtime: Mix.env() == :dev},
       {:lucide,
        github: "lucide-icons/lucide",
        tag: "v0.265.0",

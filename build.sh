@@ -1,4 +1,6 @@
 #! /bin/bash
+set -e
+
 # make sure we have available all the tools are installed by mise
 eval "$(mise activate bash)"
 
@@ -6,8 +8,7 @@ eval "$(mise activate bash)"
 mix deps.get
 
 # clean up previous builds
-rm -fr _build/prod 2 &>/dev/null
-rm -fr burrito_out 2 &>/dev/null
+rm -rf _build/prod burrito_out
 
 # install assets nodejs dependencies
 npm install --prefix assets
@@ -35,7 +36,7 @@ else
 fi
 
 # compile sidebar elixir application
-MIX_ENV=prod mix release || exit 1
+MIX_ENV=prod mix release
 
 if [[ "$OS_NAME" == "Darwin" ]]; then
   cp ./burrito_out/melocoton_macos ./src-tauri/binaries/webserver-aarch64-apple-darwin
@@ -51,7 +52,7 @@ else
   exit 1
 fi
 
-cd src-tauri || exit 1
+cd src-tauri
 
 # install tauri dependencies
 npm install

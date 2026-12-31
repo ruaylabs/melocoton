@@ -6,6 +6,7 @@ $ErrorActionPreference = "Stop"
 
 # Install Elixir dependencies
 mix deps.get
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Clean up previous builds
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue _build\prod
@@ -13,16 +14,19 @@ Remove-Item -Recurse -Force -ErrorAction SilentlyContinue burrito_out
 
 # Install assets nodejs dependencies
 npm install --prefix assets
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Compile assets
 $env:MIX_ENV = "prod"
 mix assets.deploy
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Set Burrito target
 $env:BURRITO_TARGET = "windows"
 
 # Compile Elixir application
 mix release
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Copy Burrito output to Tauri binaries directory
 $source = ".\burrito_out\melocoton_windows.exe"
@@ -38,6 +42,11 @@ if (Test-Path $source) {
 
 # Build Tauri app
 Push-Location src-tauri
-npm install
-npm run tauri build
-Pop-Location
+try {
+    npm install
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    npm run tauri build
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} finally {
+    Pop-Location
+}
