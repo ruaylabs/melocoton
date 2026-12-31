@@ -189,9 +189,46 @@ jobs:
             melocoton-*.msi
             melocoton-*-setup.exe
 
+  build-nix:
+    needs: build-linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-installers
+          path: ${{ runner.temp }}/linux-installers
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Build Nix package from release installer
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          filename="melocoton-${version}.deb"
+          deb="$RUNNER_TEMP/linux-installers/$filename"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$filename"
+          sha256=$(sha256sum "$deb" | cut -d ' ' -f 1)
+          jq -n --arg version "$version" --arg url "$url" --arg sha256 "$sha256" \
+            '{version: $version, source: {$url, $sha256}}' \
+            > nix/release.json
+
+          # Seed fetchurl's fixed-output path before the installer is published.
+          nix-store --add-fixed sha256 "$deb"
+          nix build path:./nix --no-link --no-update-lock-file
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nix-metadata
+          path: nix/release.json
+          if-no-files-found: error
+
   publish-releases:
     runs-on: ubuntu-24.04
-    needs: [build-macos, build-linux, build-linux-arm, build-windows]
+    needs: [build-macos, build-linux, build-linux-arm, build-windows, build-nix]
     permissions:
       contents: write
     steps:
@@ -223,6 +260,19 @@ jobs:
         with:
           name: windows-installers
           path: windows/
+
+      - name: Download Nix package metadata
+        uses: actions/download-artifact@v8
+        with:
+          name: nix-metadata
+          path: nix-metadata/
+
+      - name: Bundle release flake
+        run: |
+          mkdir melocoton-nix
+          cp nix/{flake.nix,flake.lock,package.nix} melocoton-nix/
+          cp nix-metadata/release.json melocoton-nix/
+          tar -czf melocoton-nix.tar.gz melocoton-nix/
 
       - name: Generate release body
         id: changelog
@@ -259,4 +309,5 @@ jobs:
             linux-arm/*.rpm \
             linux-arm/*.AppImage \
             windows/*.msi \
-            windows/*.exe
+            windows/*.exe \
+            melocoton-nix.tar.gz

@@ -44,6 +44,18 @@ brew install --cask ruaylabs/tap/melocoton
 
 The cask is maintained in the [Ruaylabs Homebrew tap](https://github.com/ruaylabs/homebrew-tap).
 
+### Nix (Linux x86_64)
+
+With Nix flakes enabled, run Melocoton directly from the release flake:
+
+```bash
+nix run 'tarball+https://github.com/ruaylabs/melocoton/releases/latest/download/melocoton-nix.tar.gz'
+```
+
+Use `nix profile install` with the same URL to install it. To pin a version, replace
+`latest/download` with `download/<tag>` for a release that includes `melocoton-nix.tar.gz`.
+The flake repackages the matching `.deb`, including the bundled Elixir sidecar.
+
 ### Manual download
 
 Download the latest release for your platform from the [Releases](https://github.com/ruaylabs/melocoton/releases) page:
